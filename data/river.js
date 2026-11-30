@@ -39,8 +39,8 @@ export const riverZones = {
   shore: {left: .74, right: .96, top: .3, bottom: .6},
   // Plants of the bank (부들) stand on the land above the waterline.
   bank: {left: .77, right: .95, top: .32, bottom: .44},
-  // A frog sits on the bank and the water's edge, where water striders skate.
-  frogShore: {left: .56, right: .95, top: .3, bottom: .44},
+  // A frog sits on the bank and floats on the water's surface, where water striders skate.
+  frogShore: {left: .2, right: .95, top: .3, bottom: .44},
   // Water plants rooted in the bed (붕어마름, 나사말): base on the bed's top edge.
   rooted: {left: .04, right: .6, top: .83, bottom: .88},
   // A turtle swims in the water and rests on its surface.
@@ -690,6 +690,7 @@ const riverBreeding = {
   amphipod: {healthySeconds: 40, waitSeconds: 20, sign: '알주머니', young: '새끼', cycle: '암컷이 배 밑의 알주머니에 알을 품고, 새끼가 나와 자라요.'},
   'melania-snail': {healthySeconds: 45, waitSeconds: 25, sign: '곧 태어나요', soon: true, young: '새끼', cycle: '몸속에서 알을 품었다가 작은 새끼를 낳아요.'},
   'pale-chub': {healthySeconds: 45, waitSeconds: 25, sign: '알', young: '치어', cycle: '여울의 자갈 바닥에 알을 낳으면, 알에서 치어가 깨어나 자라요.'},
+  'water-strider': {healthySeconds: 40, waitSeconds: 20, sign: '알', young: '새끼', cycle: '물풀이나 물에 뜬 잎에 알을 붙여 낳으면, 날개 없는 새끼가 깨어나 자라요.'},
   'crucian-carp': {healthySeconds: 50, waitSeconds: 25, sign: '알', young: '치어', cycle: '봄에 물풀에 알을 붙여 낳으면, 알에서 치어가 깨어나 자라요.'},
 };
 

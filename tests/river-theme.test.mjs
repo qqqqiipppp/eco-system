@@ -93,6 +93,24 @@ test('a fed tadpole grows into a frog on the bank, which eats water striders',()
  assert.ok(foodRelations.some(r=>r.sourceSpeciesId==='water-strider'&&r.targetSpeciesId==='frog'));
 });
 
+// Playtest: the frog ate a water strider or two, then starved. Most of the
+// surface was out of its reach, and the striders, once eaten, were gone.
+test('the frog reaches water striders anywhere on the surface, and they lay eggs, so the frog keeps eating',()=>{
+ const strider=zoneOf('water-strider'),frog=zoneOf('frog');
+ assert.ok(frog.left<=strider.left&&frog.right>=strider.right&&frog.top<=strider.top+.08,'the whole surface is within the frog\'s reach');
+ for(const seed of [3,7,11]){
+  const s=createStageGameState(stageById['1-3']),f=createFeedingSystem(0),wander=createWanderSystem(seeded(seed));let meals=0,born=0,grownAt=null;
+  for(let t=0;t<6000;t++){wander.update(s.organisms,.1,layout);const r=f.update(s,.1,layout);if(!r.ticked)continue;
+   const out=updateStage(s,.5,r.feedingEvents);if(out.removed?.length)f.forget(out.removed);
+   grownAt??=out.grown?.some(o=>o.speciesId==='frog')?t:null;
+   meals+=r.feedingEvents.filter(e=>e.consumerSpeciesId==='frog').length;born+=out.born?.filter(o=>o.speciesId==='water-strider').length||0;}
+  assert.ok(grownAt!==null,`seed ${seed}: a frog`);
+  assert.ok(born>=1,`seed ${seed}: young water striders: ${born}`);
+  assert.ok(meals>=4,`seed ${seed}: the frog keeps eating: ${meals} meals in ${((6000-grownAt)/10).toFixed(0)}s`);
+  assert.ok(s.organisms.some(o=>o.speciesId==='frog'),`seed ${seed}: and is alive at the end`);
+ }
+});
+
 test('a crucian carp now and then rises near the surface, where a heron at the water\'s edge catches it',()=>{
  const heron=placementConfig.zones[speciesProfiles['grey-heron'].zone];
  assert.ok(heron.bottom<.7,'the heron stays at the water\'s edge, not down on the bed');
