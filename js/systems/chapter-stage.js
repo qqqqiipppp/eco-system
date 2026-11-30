@@ -355,7 +355,7 @@ export const markReported = record => { record.reported = true; };
 // waitSeconds later. Only parents in the forest make young.
 export const isYoung = (s, o) => o.chapterBornAt !== undefined && s.simulationTime - o.chapterBornAt < breeding.youngSeconds;
 function wellParent(s, o) {
-  return !isYoung(s, o) && o.hunger <= .8 && !['severe', 'weak'].includes(survivalStage(o));
+  return !isYoung(s, o) && (o.hunger ?? 0) <= .8 && !['severe', 'weak'].includes(survivalStage(o));
 }
 export function breedingState(s) {
   const out = {};

@@ -12,8 +12,20 @@ import {satietySeconds} from '../../data/population-config.js';
 import {updateDevelopment,canFeed,developmentActivity} from './development.js';
 import {updateEnvironmentEvents,captureEnvironmentImpact,observeEnvironmentImpact,currentEnvironmentEvent} from './environment-events.js';
 import {preyAccessible} from './prey-access.js';
+import {placementConfig,speciesProfiles} from '../../data/interaction-config.js';
 
 const distance = (a, b) => Math.hypot(a.position.x - b.position.x, a.position.y - b.position.y);
+// A leap (feedingConfig.reach): prey just below the hunter's own space (a
+// frog's at the water's edge, a fish come up near the surface) is taken from
+// the nearest spot of that space, the hunter never leaving it.
+function leapSpot(instance, target, layout) {
+  const reach = feedingConfig[instance.speciesId].reach;
+  if (!reach || isPositionAllowed(instance.speciesId, target.position, layout)) return null;
+  const zone = placementConfig.zones[speciesProfiles[instance.speciesId].zone], clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  if (target.position.y <= zone.bottom) return null;
+  const spot = {x: clamp(target.position.x, zone.left, zone.right), y: clamp(target.position.y, zone.top, zone.bottom)};
+  return Math.hypot(spot.x - target.position.x, spot.y - target.position.y) <= reach && isPositionAllowed(instance.speciesId, spot, layout) ? spot : null;
+}
 
 // Pursuit moves in a straight line. A valid destination alone does not make
 // that route usable: reject UI obstacles expanded by the animal's footprint.
@@ -92,7 +104,7 @@ export function createFeedingSystem(initialTime = 0,{environmentEventsEnabled=tr
         diagnostics.candidateChecks += 1;
         if (!byId.has(candidate.instanceId) || candidate.instanceId===instance.instanceId || !hasFoodStock(candidate,relation) || !preyAccessible(candidate,simulationTime)) continue;
         // Screen constraints only: skip goals this animal cannot stand at.
-        if (!isPositionAllowed(instance.speciesId, candidate.position, layout)) continue;
+        if (!isPositionAllowed(instance.speciesId, candidate.position, layout) && !leapSpot(instance, candidate, layout)) continue;
         if (!clearApproach(instance, candidate, layout)) continue;
         const separation = distance(instance, candidate);
         if (separation <= nearestDistance) { nearest = candidate; nearestDistance = separation; }
@@ -114,13 +126,13 @@ export function createFeedingSystem(initialTime = 0,{environmentEventsEnabled=tr
       clock.pursuitSeconds = 0;
       clock.shortage = false;
     },
-    moveToFood(instance, clock) {
+    moveToFood(instance, clock, context) {
       const target = availableTarget(instance);
       clock.pursuitSeconds += ecologyConfig.tickSeconds;
       const config=feedingConfig[instance.speciesId];
       if (!target || clock.pursuitSeconds > (config.maxPursuitSeconds??ecologyConfig.maxPursuitSeconds) || config.huntMode==='ambush'&&distance(instance,target)>config.searchRadius) {
         returnToWander(instance, clock, true);
-      } else if (distance(instance, target) <= ecologyConfig.arrivalDistance) {
+      } else if (distance(instance, target) <= (leapSpot(instance, target, context.layout) ? config.reach : ecologyConfig.arrivalDistance)) {
         instance.behaviorState = 'eat';
         clock.eatRemaining = ecologyConfig.eatSeconds;
       }
@@ -135,8 +147,9 @@ export function createFeedingSystem(initialTime = 0,{environmentEventsEnabled=tr
         returnToWander(instance, clock, true);
         return;
       }
-      // Live prey can move away while eating. Re-approach instead of remote eating.
-      if (distance(instance, target) > ecologyConfig.arrivalDistance * 1.3) {
+      // Live prey can move away while eating. Re-approach instead of remote eating
+      // (a leap takes it from as far as the hunter's reach).
+      if (distance(instance, target) > (leapSpot(instance, target, context.layout) ? config.reach : ecologyConfig.arrivalDistance * 1.3)) {
         instance.behaviorState = 'moveToFood';
         return;
       }
@@ -218,11 +231,13 @@ export function createFeedingSystem(initialTime = 0,{environmentEventsEnabled=tr
     if(feedingConfig[instance.speciesId].huntMode==='ambush')return false;
     const target = availableTarget(instance);
     if (!target) return false;
-    const separation = distance(instance, target);
+    // Prey out of reach of the hunter's space: go to the nearest spot of it.
+    const spot = leapSpot(instance, target, layout), goal = spot ? {position: spot} : target;
+    const separation = distance(instance, goal);
     if (separation <= ecologyConfig.arrivalDistance * 0.7) return false;
     const step = Math.min(feedingConfig[instance.speciesId].speed * dt * survivalActivity(instance) * developmentActivity(instance), separation);
-    const dx = (target.position.x - instance.position.x) / separation * step;
-    const dy = (target.position.y - instance.position.y) / separation * step;
+    const dx = (goal.position.x - instance.position.x) / separation * step;
+    const dy = (goal.position.y - instance.position.y) / separation * step;
     const position = { x: instance.position.x + dx, y: instance.position.y + dy };
     if (!isPositionAllowed(instance.speciesId, position, layout)) return false;
     instance.position = position;
