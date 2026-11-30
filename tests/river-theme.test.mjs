@@ -16,6 +16,7 @@ import {webNodes,webRelations,wholeWeb} from '../js/systems/food-web-builder.js'
 import {isPositionAllowed} from '../js/systems/placement-rules.js';
 import {placeOrganism} from '../js/systems/placement.js';
 import {createFeedingSystem} from '../js/systems/feeding.js';
+import {feedingConfig} from '../data/ecology-config.js';
 import {createWanderSystem} from '../js/systems/wander.js';
 import {createEventSystem} from '../js/systems/events.js';
 import {evaluateStability} from '../js/systems/stability.js';
@@ -38,7 +39,8 @@ test('every pond organism starts inside its own living space',()=>{
 test('every eater can reach where its food lives',()=>{
  for(const r of riverFoodRelations){
   const food=zoneOf(r.sourceSpeciesId),eater=zoneOf(r.targetSpeciesId);
-  assert.ok(Math.max(food.top,eater.top)<=Math.min(food.bottom,eater.bottom)&&Math.max(food.left,eater.left)<=Math.min(food.right,eater.right),r.relationId);
+  // Or within a leap of it (a frog's reach into the water).
+  assert.ok(Math.max(food.top,eater.top)-Math.min(food.bottom,eater.bottom)<=(feedingConfig[r.targetSpeciesId]?.reach??0)&&Math.max(food.left,eater.left)<=Math.min(food.right,eater.right),r.relationId);
   assert.ok(foodRelations.includes(r)&&discoveryEvents[r.relationId],r.relationId);
  }
  assert.equal(mealSentence(riverFoodRelations[0]),'물벼룩이 작은 조류를 먹었어요.');
@@ -109,6 +111,21 @@ test('the frog reaches water striders anywhere on the surface, and they lay eggs
   assert.ok(meals>=4,`seed ${seed}: the frog keeps eating: ${meals} meals in ${((6000-grownAt)/10).toFixed(0)}s`);
   assert.ok(s.organisms.some(o=>o.speciesId==='frog'),`seed ${seed}: and is alive at the end`);
  }
+});
+
+// A frog also eats small fish: a medaka that comes up near the surface is
+// within a frog's leap from the water's edge; the frog stays in its own space.
+test('a frog leaps at a medaka that comes up near the surface',()=>{
+ assert.ok(foodRelations.some(r=>r.sourceSpeciesId==='medaka'&&r.targetSpeciesId==='frog'));
+ let fish=0;
+ for(const stageId of ['1-3','1-4'])for(const seed of [3,7,11,13,17]){
+  const s=createStageGameState(stageById[stageId]),f=createFeedingSystem(0),wander=createWanderSystem(seeded(seed));
+  for(let t=0;t<6000;t++){wander.update(s.organisms,.1,layout);const r=f.update(s,.1,layout);if(!r.ticked)continue;
+   const out=updateStage(s,.5,r.feedingEvents);if(out.removed?.length)f.forget(out.removed);
+   for(const e of r.feedingEvents.filter(e=>e.consumerSpeciesId==='frog'&&e.foodSpeciesId==='medaka')){fish++;
+    const frog=s.organisms.find(o=>o.instanceId===e.consumerInstanceId);assert.ok(isPositionAllowed('frog',frog.position,layout),'the frog stays in its own space');}}
+ }
+ assert.ok(fish>=1,`the frog caught a medaka: ${fish}`);
 });
 
 test('a crucian carp now and then rises near the surface, where a heron at the water\'s edge catches it',()=>{

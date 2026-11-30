@@ -83,9 +83,10 @@ export const riverSpecies = [
   {id: 'medaka', name: '송사리', role: 'consumer', behaviorType: 'forager', zone: 'water',
     caption: '물벼룩을 먹어요', description: '논과 연못에 사는 작은 물고기예요. 물벼룩 같은 작은 동물을 잡아먹어요.', habitat: '논, 연못, 느린 개울',
     scientificName: 'Oryzias latipes', feeding: {initialHunger: .45, hungerPerSecond: .02, hungryAt: .6, mealRelief: .7, searchRadius: .3, speed: .05},
-    motion: {speedX: .035, speedY: .008, walkSeconds: [1, 2], pauseSeconds: [.5, 1.2]}, life: life(40, 55, '한두 해 사는 작은 물고기예요', '마리'), size: [48, 32],
+    // It swims up near the surface now and then, within a frog's leap from the edge.
+    motion: {speedX: .035, speedY: .008, walkSeconds: [1, 2], pauseSeconds: [.5, 1.2], rise: {chance: .3, speed: .05, staySeconds: [3, 6]}}, life: life(40, 55, '한두 해 사는 작은 물고기예요', '마리'), size: [48, 32],
     starvation: 420, satiety: 240, predatorSatiety: .4,
-    card: card('눈이 크고 몸이 작은 물고기로, 물 위쪽에서 떼 지어 헤엄쳐요.', [['role', '역할', '물벼룩을 잡아먹고 살아서 소비자예요.'], ['eats', '먹는 것', '물벼룩, 장구벌레 같은 작은 동물을 먹어요.'], ['eatenBy', '나를 먹는 것', '물방개, 메기, 왜가리가 먹어요.'], ['home', '사는 곳', '논, 연못, 물살이 느린 개울']])},
+    card: card('눈이 크고 몸이 작은 물고기로, 물 위쪽에서 떼 지어 헤엄쳐요.', [['role', '역할', '물벼룩을 잡아먹고 살아서 소비자예요.'], ['eats', '먹는 것', '물벼룩, 장구벌레 같은 작은 동물을 먹어요.'], ['eatenBy', '나를 먹는 것', '물방개, 메기, 참개구리, 왜가리가 먹어요.'], ['home', '사는 곳', '논, 연못, 물살이 느린 개울']])},
   {id: 'pond-snail', name: '논우렁이', role: 'consumer', behaviorType: 'forager', zone: 'bottom',
     caption: '조류를 갉아 먹어요', description: '물 바닥을 천천히 기어 다니며 작은 조류와 물풀을 갉아 먹어요.', habitat: '논과 연못 바닥',
     scientificName: 'Cipangopaludina chinensis malleata', feeding: {initialHunger: .45, hungerPerSecond: .025, hungryAt: .6, mealRelief: .65, searchRadius: .3, speed: .012},
@@ -303,6 +304,7 @@ export const riverFoodRelations = [
   edge('frog-tadpole', 'diving-beetle', 'animal', 'R5', 'B', true),
   edge('medaka', 'diving-beetle', 'animal', 'R5'),
   edge('water-strider', 'frog', 'animal', 'R6'),
+  edge('medaka', 'frog', 'animal', 'R6'),
   edge('medaka', 'catfish', 'animal', 'R7', 'B', true),
   edge('frog-tadpole', 'catfish', 'animal', 'R7'),
   edge('diving-beetle', 'catfish', 'animal', 'R7'),
@@ -372,7 +374,7 @@ const riverEvidence = {
   R27: {url: 'https://species.nibr.go.kr/', location: '말조개 > 먹이', note: '민물조개는 물을 걸러 그 속의 식물성 플랑크톤(작은 조류)을 먹어요.'},
   R28: {url: 'https://www.heritage.go.kr/', location: '남생이(천연기념물) > 먹이', note: '남생이는 물풀과 열매, 조개, 작은 물고기를 먹는 잡식성이에요.'},
   R29: {url: 'https://species.nibr.go.kr/', location: '왜가리 > 먹이', note: '왜가리는 얕은 물에서 물고기와 개구리를 잡아먹어요.'},
-  R6: {url: 'https://www.honda.co.jp/outdoor/adventure/tonosamagaeru.html', location: '참개구리 > 먹이', note: '참개구리는 물가와 물 위의 곤충을 잡아먹어요. 소금쟁이 특정 쌍은 단순화했어요.'},
+  R6: {url: 'https://www.honda.co.jp/outdoor/adventure/tonosamagaeru.html', location: '참개구리 > 먹이', note: '참개구리는 물가와 물 위의 곤충과 작은 물고기를 잡아먹어요. 소금쟁이·송사리 특정 쌍은 단순화했어요.'},
 };
 
 export const riverPrices = {algae: 3, duckweed: 3, 'water-lily': 5, cattail: 3, daphnia: 3, medaka: 6, 'pond-snail': 5, 'water-strider': 5, 'frog-tadpole': 4, 'diving-beetle': 7, catfish: 9, 'water-decomposer': 5,
@@ -403,7 +405,7 @@ export const riverChapters = [
       goal: '올챙이는 작은 조류를 먹고 자라 참개구리가 돼요. 물방개는 올챙이를 잡아먹어요. 올챙이가 개구리로 자라게 해 강 별 3개를 모아요.',
       tasks: [{text: '올챙이가 개구리로', grow: 'frog', icon: 'frog-tadpole'}, {text: '가뭄 견디기', crisis: 'drought'}],
       inventory: ['algae', 'duckweed', 'cattail', 'daphnia', 'medaka', 'frog-tadpole', 'diving-beetle', 'water-strider'], requiredSpecies: {daphnia: 2, medaka: 1}, growRequired: 'frog',
-      organisms: [['algae', .12, .85], ['algae', .26, .86], ['algae', .4, .85], ['algae', .54, .86], ['cattail', .86, .4], ['duckweed', .34, .3], ['water-strider', .5, .34], ['water-strider', .64, .4],
+      organisms: [['algae', .12, .85], ['algae', .26, .86], ['algae', .4, .85], ['algae', .54, .86], ['cattail', .86, .4], ['duckweed', .34, .3], ['water-strider', .5, .34], ['water-strider', .64, .4], ['water-strider', .3, .33],
         ['daphnia', .2, .7], ['daphnia', .34, .76], ['daphnia', .46, .68], ['medaka', .3, .62], ['frog-tadpole', .16, .74], ['frog-tadpole', .44, .78], ['diving-beetle', .56, .66]]},
     // The invaders come here instead of the chapter's drought (one event at a time).
     {stageId: '1-4', title: '연못의 메기와 침입자', points: 16, events: [],
@@ -411,7 +413,7 @@ export const riverChapters = [
       tasks: [{text: '메기 기르기', have: 'catfish'}, {text: '외래종 내보내기', invader: true, icon: 'bullfrog'}],
       inventory: ['algae', 'duckweed', 'cattail', 'daphnia', 'medaka', 'pond-snail', 'frog-tadpole', 'water-strider', 'catfish', 'water-decomposer'], requiredSpecies: {daphnia: 2, medaka: 2, catfish: 1},
       boss: {species: ['bullfrog', 'red-swamp-crayfish'], taps: 15},
-      organisms: [['algae', .1, .85], ['algae', .22, .86], ['algae', .34, .85], ['algae', .46, .86], ['algae', .56, .85], ['cattail', .86, .4], ['duckweed', .3, .3], ['water-strider', .52, .34],
+      organisms: [['algae', .1, .85], ['algae', .22, .86], ['algae', .34, .85], ['algae', .46, .86], ['algae', .56, .85], ['cattail', .86, .4], ['duckweed', .3, .3], ['water-strider', .52, .34], ['water-strider', .66, .38],
         ['daphnia', .16, .7], ['daphnia', .28, .76], ['daphnia', .42, .68], ['daphnia', .5, .74], ['medaka', .24, .62], ['medaka', .44, .64], ['pond-snail', .12, .92], ['frog-tadpole', .36, .74], ['water-decomposer', .5, .93]]},
   ]},
   {chapterId: 'river-upstream', number: 2, title: '상류', ownWeb: true, events: ['flood', 'valley-trash'], seedSeconds: 55,
@@ -690,7 +692,7 @@ const riverBreeding = {
   amphipod: {healthySeconds: 40, waitSeconds: 20, sign: '알주머니', young: '새끼', cycle: '암컷이 배 밑의 알주머니에 알을 품고, 새끼가 나와 자라요.'},
   'melania-snail': {healthySeconds: 45, waitSeconds: 25, sign: '곧 태어나요', soon: true, young: '새끼', cycle: '몸속에서 알을 품었다가 작은 새끼를 낳아요.'},
   'pale-chub': {healthySeconds: 45, waitSeconds: 25, sign: '알', young: '치어', cycle: '여울의 자갈 바닥에 알을 낳으면, 알에서 치어가 깨어나 자라요.'},
-  'water-strider': {healthySeconds: 40, waitSeconds: 20, sign: '알', young: '새끼', cycle: '물풀이나 물에 뜬 잎에 알을 붙여 낳으면, 날개 없는 새끼가 깨어나 자라요.'},
+  'water-strider': {healthySeconds: 30, waitSeconds: 15, sign: '알', young: '새끼', cycle: '물풀이나 물에 뜬 잎에 알을 붙여 낳으면, 날개 없는 새끼가 깨어나 자라요.'},
   'crucian-carp': {healthySeconds: 50, waitSeconds: 25, sign: '알', young: '치어', cycle: '봄에 물풀에 알을 붙여 낳으면, 알에서 치어가 깨어나 자라요.'},
 };
 
@@ -731,6 +733,8 @@ export function useRiverTheme() {
   stageGrowth['frog-tadpole'] = {into: 'frog', seconds: 40};
   Object.assign(invaderPrey, riverInvaderPrey);
   Object.assign(speciesProfiles.frog, {zone: 'frogShore'});
+  // From the water's edge a frog leaps at a medaka come up near the surface.
+  feedingConfig.frog.reach = .16;
   speciesHabitats.frog = {...speciesHabitats.frog, primary: 'frogShore', additional: [], direct: true};
   Object.assign(crisisQuestions, riverQuestions);
   Object.assign(crises, riverCrises);
